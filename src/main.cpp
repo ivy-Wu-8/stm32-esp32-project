@@ -1,42 +1,38 @@
 #include <Arduino.h>
-#include <WiFi.h> 
+#include "WiFiConnect.h"
 
 #define LED_PIN 2
+#define RXD1 17 // ESP32接收引脚，接STM32的TX
+#define TXD1 16 // ESP32发送引脚，接STM32的RX
 
-// WiFi网络的SSID和密码
-const char* ssid = "666";
-const char* password = "aa12345678";
+// 创建一个新的硬件串口对象，使用 UART1
+HardwareSerial Serial_STM(1); 
 
 void setup() {
+  WiFi_Init();
   pinMode(LED_PIN, OUTPUT);
-  Serial.begin(115200); // 初始化串口，波特率115200
-  Serial.println("connecting WiFi...");
-
-  // 开始连接WiFi
-  WiFi.begin(ssid, password);
-
-  // 等待连接成功
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print("."); 
-    Serial.println("");
-  }
-  Serial.println("WiFi connect success!");
-  Serial.print("IP: ");
-  Serial.println(WiFi.localIP()); // 打印ESP32的IP地址
+  Serial.begin(115200); // 这个依然走 USB，用于电脑打印日志
+  Serial_STM.begin(115200, SERIAL_8N1, RXD1, TXD1); // 这个走物理引脚，用于和STM32通信
 }
 
 void loop() {
-  if (Serial.available() > 0) {
-    String data = Serial.readString(); // 读取串口输入的数据
-    data.trim(); // 去除字符串首尾的空格和换行符
-    Serial.println(data); // 打印接收到的数据
+  // 监听串口0 (即IO16接收的数据)
+  if (Serial_STM.available() > 0) {
+    String data = Serial_STM.readStringUntil('\n'); 
+    data.trim(); // 去除首尾空白符
+    
+    if (data.length() > 0) {
+      Serial.print("收到STM32数据: ");
+      Serial.println(data);
 
-    if (data == "led_on") {
-      digitalWrite(LED_PIN, HIGH); 
-    } 
-    else if (data == "led_off") {
-      digitalWrite(LED_PIN, LOW); 
-    } 
+      if (data == "led_on") {
+        digitalWrite(LED_PIN, HIGH); 
+        Serial.println("LED亮");
+      } 
+      else if (data == "led_off") {
+        digitalWrite(LED_PIN, LOW); 
+        Serial.println("LED灭");
+      } 
+    }
   }
 }
