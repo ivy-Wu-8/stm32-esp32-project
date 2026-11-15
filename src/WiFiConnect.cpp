@@ -1,4 +1,7 @@
+
+#include <Arduino.h>
 #include <WiFi.h>
+#include "WiFiConnect.h"
 
 #define WIFI_SSID       "666"
 #define WIFI_PASSWD     "aa12345678"
