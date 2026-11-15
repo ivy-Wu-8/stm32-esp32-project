@@ -1,24 +1,16 @@
 #include <Arduino.h>
 #include "WiFiConnect.h"
 #include "MySerial.h"
-#include "AHT20Sensor.h"
+#include "EnvironmentSensor.h"
 
 #define LED_PIN 2
 
 void setup() {
   MySerial_Init();
   WiFi_Init();
-  AHT20Sensor_Init();
+  EnvironmentSensor_Init();
   pinMode(LED_PIN, OUTPUT);
 
-  float temperature = AHT20Sensor_GetTemp();
-  float humidity = AHT20Sensor_GetHumi();
-  Serial.print("Temperature: ");
-  Serial.print(temperature, 2);
-  Serial.print(" C\t");
-  Serial.print("Humidity: ");
-  Serial.print(humidity, 2);
-  Serial.print("% RH");
 }
 
 void loop() {
@@ -36,5 +28,15 @@ void loop() {
   //     Serial.println("LED灭");
   //   } 
   // }
+
+  static unsigned long lastTime = 0;
   
+  // 每 2 秒读一次并发送
+  if (millis() - lastTime > 2000) {
+    lastTime = millis();
+    
+    EnvData env = EnvironmentSensor_Read();
+
+    MySerial_SendData(env.temperature, env.humidity, env.pressure);
+  }
 }
