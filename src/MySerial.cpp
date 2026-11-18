@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include "MySerial.h"
+#include "CRC.h"
 
 #define RXD1 17 // RX
 #define TXD1 16 // TX
@@ -32,7 +33,7 @@ void MySerial_SendData(float temperature,float humidity,float pressure){
 
   frame[0] = 0xAA; // 帧头
   frame[1] = 0x55; // 帧头
-  frame[2] = 0x08; // 长度 (8字节数据)
+  frame[2] = 0x08; // 长度 (8字节数据+2字节CRC)
   
   // 温度
   frame[3] = (temp_int >> 8) & 0xFF;
@@ -47,8 +48,12 @@ void MySerial_SendData(float temperature,float humidity,float pressure){
   frame[8] = (press_int >> 16) & 0xFF;
   frame[9] = (press_int >> 8) & 0xFF;
   frame[10] = press_int & 0xFF;
-  
-  frame[11] = 0x5A; // 帧尾
+
+  uint16_t crc = (frame,11);
+  frame[11] = (crc >> 8) & 0xFF; // CRC高字节
+  frame[12] = crc & 0xFF; // CRC低字节
+  frame[13] = 0xA5; // 帧尾
 
   Serial_STM.write(frame, sizeof(frame)); // 发送数据帧
+  Serial_STM.flush(); 
 }
