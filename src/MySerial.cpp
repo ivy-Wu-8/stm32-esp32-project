@@ -5,7 +5,7 @@
 #define RXD1 17 // RX
 #define TXD1 16 // TX
 
-uint8_t frame[12];
+uint8_t frame[14];
 
 // 定义硬件串口对象，使用 UART1
 HardwareSerial Serial_STM(1);
@@ -33,7 +33,7 @@ void MySerial_SendData(float temperature,float humidity,float pressure){
 
   frame[0] = 0xAA; // 帧头
   frame[1] = 0x55; // 帧头
-  frame[2] = 0x08; // 长度 (8字节数据+2字节CRC)
+  frame[2] = 0x0B; // 长度 (8字节数据+2字节CRC+帧尾)
   
   // 温度
   frame[3] = (temp_int >> 8) & 0xFF;
@@ -49,7 +49,7 @@ void MySerial_SendData(float temperature,float humidity,float pressure){
   frame[9] = (press_int >> 8) & 0xFF;
   frame[10] = press_int & 0xFF;
 
-  uint16_t crc = (frame,11);
+  uint16_t crc = calculateCRC16(frame,11);
   frame[11] = (crc >> 8) & 0xFF; // CRC高字节
   frame[12] = crc & 0xFF; // CRC低字节
   frame[13] = 0xA5; // 帧尾
