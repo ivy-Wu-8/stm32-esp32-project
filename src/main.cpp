@@ -1,19 +1,26 @@
 #include <Arduino.h>
-#include "WiFiConnect.h"
-#include "MySerial.h"
+#include <WiFi.h>
 #include "EnvironmentSensor.h"
+#include "WiFiConnect.h"
+#include "MQTTConnect.h"
+#include "MySerial.h"
 
 #define LED_PIN 2
+
+WiFiClient espClient;
+static unsigned long lastTime = 0;
 
 void setup() {
   MySerial_Init();
   WiFi_Init();
+  MQTT_Init();
   EnvironmentSensor_Init();
   pinMode(LED_PIN, OUTPUT);
 
 }
 
 void loop() {
+  MQTT_Loop();
   // String data = MySerial_GetData();
   // if (data != "") {
   //   Serial.print("收到STM32数据: ");
@@ -31,11 +38,16 @@ void loop() {
 
   static unsigned long lastTime = 0;
   
-  // 每 2 秒读一次并发送
-  if (millis() - lastTime > 2000) {
+  // 每3秒读一次并发送
+  if (millis() - lastTime > 3000) {
     lastTime = millis();
     
     EnvData env = EnvironmentSensor_Read();
+
+    char buf[128];
+    sprintf(buf, "{\"id\":\"123\",\"version\":\"1.0\",\"params\":{\"temperature\":{\"value\":%.2f},\"humidity\":{\"value\":%.2f},\"pressure\":{\"value\":%.2f}}}", 
+            env.temperature, env.humidity, env.pressure);
+    MQTT_SendAttributes(buf);
 
     MySerial_SendData(env.temperature, env.humidity, env.pressure);
   }
