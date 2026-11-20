@@ -46,6 +46,23 @@ void loop() {
         Serial.println("已向 STM32 发送蜂鸣器指令");
     }
 
+  // 检查是否有报警指令
+    static bool last_alarm_state = false;
+    bool current_alarm = Check_STM_Alarm();
+    
+    if (current_alarm != last_alarm_state) {
+        last_alarm_state = current_alarm;
+        
+        // 触发报警变化，上报给 OneNet
+        char buf[64];
+        if (current_alarm) {
+            sprintf(buf, "{\"id\":\"alarm\",\"version\":\"1.0\",\"params\":{\"alarm\":{\"value\":true}}}");
+        } else {
+            sprintf(buf, "{\"id\":\"alarm\",\"version\":\"1.0\",\"params\":{\"alarm\":{\"value\":false}}}");
+        }
+        MQTT_SendAttributes(buf);
+        Serial.println("报警状态已上报云端");
+    }
   static unsigned long lastTime = 0;
   
   // 每3秒读一次并发送

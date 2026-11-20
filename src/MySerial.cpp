@@ -57,3 +57,18 @@ void MySerial_SendData(float temperature,float humidity,float pressure){
   Serial_STM.write(frame, sizeof(frame)); // 发送数据帧
   Serial_STM.flush(); 
 }
+
+bool Check_STM_Alarm() {
+    if (Serial_STM.available() >= 4) {
+        uint8_t buf[4];
+        // 读取 4 个字节（不阻塞）
+        Serial_STM.readBytes(buf, 4);
+        
+        // 判断是不是报警帧 CC 33
+        if (buf[0] == 0xCC && buf[1] == 0x33 && buf[3] == 0xFE) {
+            if (buf[2] == 0x01) return true; // 触发报警
+            if (buf[2] == 0x00) return false; // 解除报警
+        }
+    }
+    return false; // 没收到报警帧
+}

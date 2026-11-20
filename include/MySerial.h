@@ -13,4 +13,6 @@ String MySerial_GetData(void);
 //发送温湿度气压数据的函数
 void MySerial_SendData(float temperature,float humidity,float pressure);
 
+bool Check_STM_Alarm();
+
 #endif
