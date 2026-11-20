@@ -41,5 +41,4 @@ void MQTT_Loop() {
 // 发送数据到 OneNet
 void MQTT_SendAttributes(const char* json) {
   client.publish(TOPIC_UP, json);
-  Serial.println("上报数据: " + String(json));
 }

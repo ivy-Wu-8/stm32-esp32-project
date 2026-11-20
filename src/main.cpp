@@ -4,6 +4,7 @@
 #include "WiFiConnect.h"
 #include "MQTTConnect.h"
 #include "MySerial.h"
+#include "CloudControl.h"
 
 #define LED_PIN 2
 
@@ -15,7 +16,7 @@ void setup() {
   WiFi_Init();
   MQTT_Init();
   EnvironmentSensor_Init();
-  pinMode(LED_PIN, OUTPUT);
+  // pinMode(LED_PIN, OUTPUT);
 
 }
 
@@ -35,6 +36,15 @@ void loop() {
   //     Serial.println("LED灭");
   //   } 
   // }
+  // 检查是否有云端指令需要下发给 STM32
+    if (need_send_buzzer_cmd) {
+        need_send_buzzer_cmd = false; // 清除标志位
+        
+        uint8_t cmdFrame[4] = {0xBB, 0x66, (uint8_t)(buzzer_state ? 0x01 : 0x00), 0xFE};
+        Serial_STM.write(cmdFrame, 4);
+        Serial_STM.flush(); 
+        Serial.println("已向 STM32 发送蜂鸣器指令");
+    }
 
   static unsigned long lastTime = 0;
   

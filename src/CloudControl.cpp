@@ -1,7 +1,11 @@
 #include "CloudControl.h"
 #include "MQTTConnect.h"
+#include "MySerial.h"
 #include <ArduinoJson.h>
 #include <PubSubClient.h>
+
+volatile bool need_send_buzzer_cmd = false;
+volatile bool buzzer_state = false;
 
 void Cloud_Callback(char* topic, byte* payload, unsigned int length) {
   // 将 OneNet 下发的 payload 转换为字符串
@@ -22,28 +26,21 @@ void Cloud_Callback(char* topic, byte* payload, unsigned int length) {
 
   if (doc.containsKey("params")) {
     JsonObject params = doc["params"];
-    // 1. 处理 LED 开关
-    if (params.containsKey("led")) {
-      bool ledState = params["led"];
-      if (ledState) {
-        Serial.println("收到指令：点亮 LED"); 
-      } else {
-        Serial.println("收到指令：熄灭 LED"); 
-      }
-    }
-
-    // 2. 处理 蜂鸣器
+    
     if (params.containsKey("buzzer")) {
-      bool buzzerState = params["buzzer"];
-      if (buzzerState) {
+      need_send_buzzer_cmd = true;
+      buzzer_state = params["buzzer"];
+      
+      if (buzzer_state) {
         Serial.println("收到指令：开启蜂鸣器"); 
       } else {
         Serial.println("收到指令：关闭蜂鸣器"); 
+        need_send_buzzer_cmd = true;
       }
     }
   }
 
-  // ==================== 【核心】给云端回复 ACK ====================
+  // ==================== 给云端回复 ACK ====================
   // 从下发的 JSON 中提取 ID
   String msgId = doc["id"].as<String>();
   
